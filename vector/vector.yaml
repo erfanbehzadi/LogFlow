@@ -1,0 +1,103 @@
+data_dir: /var/lib/vector
+
+api:
+  enabled: true
+  address: 0.0.0.0:8686
+  playground: false
+
+sources:
+  rabbitmq_logs:
+    type: amqp
+    connection_string: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/%2f?timeout=10"
+    queue: logs.main
+    consumer: logflow-vector
+    prefetch_count: 50
+    decoding:
+      codec: bytes
+
+transforms:
+  parse_and_validate:
+    type: remap
+    inputs:
+      - rabbitmq_logs
+    source: |
+      raw = string!(.message)
+      parsed, err = parse_json(raw)
+
+      if err != null {
+        . = {
+          "timestamp": now(),
+          "@timestamp": now(),
+          "service": "vector",
+          "level": "ERROR",
+          "event_type": "log.parse_failed",
+          "message": "Incoming message is not valid JSON",
+          "raw_message": raw,
+          "parse_status": "invalid",
+          "parse_error": "invalid_json",
+          "pipeline": "logflow"
+        }
+      } else if !is_object(parsed) {
+        . = {
+          "timestamp": now(),
+          "@timestamp": now(),
+          "service": "vector",
+          "level": "ERROR",
+          "event_type": "log.validation_failed",
+          "message": "Incoming JSON value must be an object",
+          "raw_message": raw,
+          "parse_status": "invalid",
+          "parse_error": "json_value_is_not_object",
+          "pipeline": "logflow"
+        }
+      } else {
+        . = parsed
+        if !exists(.timestamp) || !exists(.service) || !exists(.level) || !exists(.event_type) || !exists(.message) {
+          .parse_status = "invalid"
+          .parse_error = "missing_required_fields"
+          .pipeline = "logflow"
+          .["@timestamp"] = now()
+        } else {
+          .parse_status = "valid"
+          .pipeline = "logflow"
+          .["@timestamp"] = .timestamp
+        }
+      }
+
+  route_events:
+    type: route
+    inputs:
+      - parse_and_validate
+    route:
+      valid: '.parse_status == "valid"'
+      invalid: '.parse_status == "invalid"'
+
+sinks:
+  elasticsearch:
+    type: elasticsearch
+    inputs:
+      - route_events.valid
+    endpoints:
+      - http://elasticsearch:9200
+    bulk:
+      index: "logflow-logs-%Y.%m.%d"
+    request:
+      timeout_secs: 15
+    buffer:
+      type: disk
+      max_size: 268435488
+      when_full: block
+
+  rabbitmq_dlq:
+    type: amqp
+    inputs:
+      - route_events.invalid
+    connection_string: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/%2f?timeout=10"
+    exchange: logflow.dlx
+    routing_key: logs.invalid
+    encoding:
+      codec: json
+    buffer:
+      type: disk
+      max_size: 268435488
+      when_full: block
