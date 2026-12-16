@@ -68,7 +68,7 @@ jobs:
           done
 
       - name: Run unit tests
-        run: docker compose exec -T app pytest -q
+        run: docker compose exec -T app python -m pytest -q
 
       - name: Run API, Elasticsearch, DLQ and Kibana smoke tests
         run: docker compose exec -T app python scripts/smoke_test.py
