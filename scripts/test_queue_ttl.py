@@ -24,6 +24,15 @@ def queue_count() -> int:
     return int(response.json().get("messages_ready", 0))
 
 
+def clear_dlq() -> None:
+    response = requests.delete(
+        f"http://{HOST}:15672/api/queues/%2F/logs.dlq/contents",
+        auth=(USER, PASSWORD),
+        timeout=5,
+    )
+    response.raise_for_status()
+
+
 def publish_event() -> None:
     credentials = pika.PlainCredentials(USER, PASSWORD)
     connection = pika.BlockingConnection(
@@ -50,6 +59,7 @@ def publish_event() -> None:
 
 
 def main() -> None:
+    clear_dlq()
     baseline = queue_count()
     publish_event()
     deadline = time.monotonic() + (MAIN_TTL_MS / 1000) + 40
