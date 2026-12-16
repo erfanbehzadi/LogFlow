@@ -51,7 +51,7 @@ def main() -> None:
                     "id": "logflow-logs-view",
                     "name": "LogFlow Events",
                     "title": "logflow-logs-*",
-                    "timeFieldName": "@timestamp",
+                    "timeFieldName": "timestamp",
                 }
             },
             timeout=20,
@@ -71,7 +71,7 @@ def main() -> None:
                 "title": "LogFlow - All Events",
                 "description": "Validated application and pipeline events.",
                 "columns": [
-                    "@timestamp",
+                    "timestamp",
                     "service",
                     "level",
                     "event_type",
