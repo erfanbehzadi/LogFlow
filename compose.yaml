@@ -1,0 +1,152 @@
+name: ${COMPOSE_PROJECT_NAME:-logflow}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-logflow}
+      POSTGRES_USER: ${POSTGRES_USER:-logflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-logflow_db_local_only}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logflow} -d ${POSTGRES_DB:-logflow}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [logflow]
+
+  rabbitmq:
+    image: rabbitmq:4.4.2-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-logflow}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-logflow_local_only_change_me}
+    ports:
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+    networks: [logflow]
+
+  rabbitmq-init:
+    build: .
+    command: ["python", "scripts/init_rabbitmq.py"]
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:-logflow}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-logflow_local_only_change_me}
+      MAIN_QUEUE_TTL_MS: ${MAIN_QUEUE_TTL_MS:-300000}
+      DLQ_TTL_MS: ${DLQ_TTL_MS:-3600000}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: "no"
+    networks: [logflow]
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-logflow}:${POSTGRES_PASSWORD:-logflow_db_local_only}@postgres:5432/${POSTGRES_DB:-logflow}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:-logflow}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-logflow_local_only_change_me}
+      APP_ENV: demo
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+    networks: [logflow]
+
+  vector:
+    image: timberio/vector:${VECTOR_VERSION:-0.64.0}-debian
+    command: ["--config", "/etc/vector/vector.yaml", "--watch-config"]
+    environment:
+      RABBITMQ_USER: ${RABBITMQ_USER:-logflow}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-logflow_local_only_change_me}
+      VECTOR_DANGEROUSLY_ALLOW_ENV_VAR_INTERPOLATION: "true"
+    ports:
+      - "127.0.0.1:8686:8686"
+    volumes:
+      - ./vector/vector.yaml:/etc/vector/vector.yaml:ro
+      - vector_data:/var/lib/vector
+    depends_on:
+      rabbitmq-init:
+        condition: service_completed_successfully
+      elasticsearch:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [logflow]
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTICSEARCH_VERSION:-9.5.8}
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports:
+      - "127.0.0.1:9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null"]
+      interval: 10s
+      timeout: 8s
+      retries: 40
+    restart: unless-stopped
+    networks: [logflow]
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${KIBANA_VERSION:-9.5.8}
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      XPACK_SECURITY_ENABLED: "false"
+      TELEMETRY_ENABLED: "false"
+    ports:
+      - "127.0.0.1:5601:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5601/api/status >/dev/null"]
+      interval: 10s
+      timeout: 8s
+      retries: 40
+    restart: unless-stopped
+    networks: [logflow]
+
+  kibana-setup:
+    build: .
+    command: ["python", "scripts/setup_kibana.py"]
+    environment:
+      KIBANA_URL: http://kibana:5601
+    depends_on:
+      kibana:
+        condition: service_healthy
+    restart: "no"
+    networks: [logflow]
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  elasticsearch_data:
+  vector_data:
+
+networks:
+  logflow:
+    driver: bridge
