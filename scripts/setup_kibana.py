@@ -78,7 +78,7 @@ def main() -> None:
                     "message",
                     "request_id",
                 ],
-                "sort": [["@timestamp", "desc"]],
+                "sort": [["timestamp", "desc"]],
                 "kibanaSavedObjectMeta": {
                     "searchSourceJSON": json.dumps(source, separators=(",", ":"))
                 },
