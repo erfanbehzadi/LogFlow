@@ -1,0 +1,96 @@
+name: LogFlow end-to-end validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: logflow-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    name: Dockerized logging pipeline
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare Elasticsearch host setting
+        run: sudo sysctl -w vm.max_map_count=262144
+
+      - name: Configure short CI retention windows
+        run: |
+          cp .env.example .env
+          sed -i 's/^MAIN_QUEUE_TTL_MS=.*/MAIN_QUEUE_TTL_MS=10000/' .env
+          sed -i 's/^DLQ_TTL_MS=.*/DLQ_TTL_MS=25000/' .env
+          cat .env | sed -E 's/(PASSWORD=).*/\1[redacted]/'
+
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+
+      - name: Validate Vector configuration
+        run: docker compose run --rm --no-deps vector validate --config /etc/vector/vector.yaml
+
+      - name: Build and start the complete stack
+        run: docker compose up -d --build
+
+      - name: Wait for API, Elasticsearch and Kibana
+        run: |
+          for service_url in \
+            http://localhost:8080/health \
+            http://localhost:9200/_cluster/health \
+            http://localhost:5601/api/status \
+            http://localhost:8686/health; do
+            echo "Waiting for $service_url"
+            ready=0
+            for attempt in $(seq 1 90); do
+              if curl --silent --show-error --fail "$service_url" >/dev/null; then
+                ready=1
+                break
+              fi
+              sleep 2
+            done
+            if [ "$ready" -ne 1 ]; then
+              echo "Service did not become ready: $service_url"
+              docker compose ps
+              docker compose logs --no-color --tail=120
+              exit 1
+            fi
+          done
+
+      - name: Run unit tests
+        run: docker compose exec -T app pytest -q
+
+      - name: Run API, Elasticsearch, DLQ and Kibana smoke tests
+        run: docker compose exec -T app python scripts/smoke_test.py
+
+      - name: Stop Vector to test main-queue expiry
+        run: docker compose stop vector
+
+      - name: Verify main queue TTL and dead-letter routing
+        run: docker compose exec -T -e MAIN_QUEUE_TTL_MS=10000 app python scripts/test_queue_ttl.py
+
+      - name: Restart Vector
+        run: docker compose start vector
+
+      - name: Verify DLQ retention TTL
+        run: docker compose exec -T -e DLQ_TTL_MS=25000 app python scripts/test_dlq_ttl.py
+
+      - name: Collect service diagnostics
+        if: always()
+        run: |
+          docker compose ps || true
+          docker compose logs --no-color --tail=100 || true
+
+      - name: Stop stack and remove CI data
+        if: always()
+        run: docker compose down -v --remove-orphans
