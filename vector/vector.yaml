@@ -38,7 +38,6 @@ transforms:
       } else if !is_object(parsed) {
         . = {
           "timestamp": now(),
-          "@timestamp": now(),
           "service": "vector",
           "level": "ERROR",
           "event_type": "log.validation_failed",
@@ -98,3 +97,8 @@ sinks:
       type: disk
       max_size: 268435488
       when_full: block
+
+  unmatched_events:
+    type: blackhole
+    inputs:
+      - route_events._unmatched
