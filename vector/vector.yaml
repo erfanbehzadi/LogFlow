@@ -26,7 +26,6 @@ transforms:
       if err != null {
         . = {
           "timestamp": now(),
-          "@timestamp": now(),
           "service": "vector",
           "level": "ERROR",
           "event_type": "log.parse_failed",
@@ -55,11 +54,10 @@ transforms:
           .parse_status = "invalid"
           .parse_error = "missing_required_fields"
           .pipeline = "logflow"
-          .["@timestamp"] = now()
+          .timestamp = now()
         } else {
           .parse_status = "valid"
           .pipeline = "logflow"
-          .["@timestamp"] = .timestamp
         }
       }
 
