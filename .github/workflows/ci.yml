@@ -38,7 +38,7 @@ jobs:
         run: docker compose config --quiet
 
       - name: Validate Vector configuration
-        run: docker compose run --rm --no-deps vector validate --skip-healthchecks /etc/vector/vector.yaml
+        run: docker compose run --rm --no-deps vector validate --no-environment /etc/vector/vector.yaml
 
       - name: Build and start the complete stack
         run: docker compose up -d --build
