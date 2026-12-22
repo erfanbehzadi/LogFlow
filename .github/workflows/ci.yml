@@ -83,7 +83,7 @@ jobs:
         run: docker compose start vector
 
       - name: Verify DLQ retention TTL
-        run: docker compose exec -T -e DLQ_TTL_MS=25000 app python scripts/test_dlq_ttl.py
+        run: docker compose exec -T -e DLQ_TTL_MS=120000 app python scripts/test_dlq_ttl.py
 
       - name: Collect service diagnostics
         if: always()
