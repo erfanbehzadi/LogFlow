@@ -31,7 +31,7 @@ jobs:
         run: |
           cp .env.example .env
           sed -i 's/^MAIN_QUEUE_TTL_MS=.*/MAIN_QUEUE_TTL_MS=10000/' .env
-          sed -i 's/^DLQ_TTL_MS=.*/DLQ_TTL_MS=25000/' .env
+          sed -i 's/^DLQ_TTL_MS=.*/DLQ_TTL_MS=120000/' .env
           cat .env | sed -E 's/(PASSWORD=).*/\1[redacted]/'
 
       - name: Validate Compose configuration
