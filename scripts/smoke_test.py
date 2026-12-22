@@ -149,7 +149,16 @@ def main() -> None:
     )
 
     baseline = int(queue_info("logs.dlq").get("messages_ready", 0))
+
+    # Check each invalid-message path independently. This makes failures
+    # easier to diagnose and avoids racing two deliveries against the DLQ TTL.
     publish_raw(b'{"timestamp":"2026-12-17T00:00:00Z","service":')
+    wait_for(
+        "malformed JSON routed to the DLQ",
+        lambda: int(queue_info("logs.dlq").get("messages_ready", 0)) >= baseline + 1,
+        timeout=60,
+    )
+
     publish_raw(
         json.dumps(
             {
@@ -161,9 +170,9 @@ def main() -> None:
         ).encode()
     )
     wait_for(
-        "malformed JSON and schema-invalid events routed to the DLQ",
+        "schema-invalid JSON routed to the DLQ",
         lambda: int(queue_info("logs.dlq").get("messages_ready", 0)) >= baseline + 2,
-        timeout=90,
+        timeout=60,
     )
 
     wait_for(
