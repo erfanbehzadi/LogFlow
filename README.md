@@ -16,16 +16,7 @@ LogFlow is a Docker Compose lab that demonstrates an operational logging pipelin
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    API["Order API<br/>FastAPI + PostgreSQL"] -->|"JSON events"| EX["RabbitMQ: logflow.events"]
-    EX --> MAIN["logs.main<br/>Quorum queue · 5m message TTL"]
-    MAIN --> V["Vector<br/>AMQP source · VRL parse/validate"]
-    V -->|"Valid events"| ES["Elasticsearch<br/>logflow-logs-*"]
-    V -->|"Parse/validation failures"| DLX["RabbitMQ: logflow.dlx"]
-    DLX --> DLQ["logs.dlq<br/>Quorum queue · configurable TTL"]
-    ES --> K["Kibana<br/>Data view + saved search + dashboard"]
-```
+![LogFlow centralized logging architecture](docs/images/architecture.svg)
 
 ### Message flow
 
