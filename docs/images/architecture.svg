@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+<title id="title">LogFlow centralized logging pipeline architecture</title>
+<desc id="desc">A FastAPI order API writes to PostgreSQL and publishes JSON events to RabbitMQ. Vector consumes messages, parses and validates them, routes valid events to Elasticsearch and malformed events to a dead-letter queue. Kibana provides search and dashboards.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1220"/><stop offset="1" stop-color="#17283d"/></linearGradient>
+  <linearGradient id="rabbit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f28b34"/><stop offset="1" stop-color="#b95c1d"/></linearGradient>
+  <linearGradient id="vector" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c62c8"/><stop offset="1" stop-color="#513aa0"/></linearGradient>
+  <linearGradient id="elastic" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22a7a0"/><stop offset="1" stop-color="#126e73"/></linearGradient>
+  <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#91abc8"/></marker>
+  <marker id="bad" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#e58a8a"/></marker>
+  <style>
+    .h{font:700 29px Arial,sans-serif;fill:#f4f7fb}.sub{font:400 15px Arial,sans-serif;fill:#afc0d3}
+    .ct{font:700 19px Arial,sans-serif;fill:#f4f7fb}.st{font:400 14px Arial,sans-serif;fill:#d0dbe8}
+    .muted{font:400 12px Arial,sans-serif;fill:#93a9c2}.tag{font:700 12px Arial,sans-serif;fill:#fff;letter-spacing:1px}
+    .line{stroke:#91abc8;stroke-width:3;fill:none;marker-end:url(#arrow)}
+    .badline{stroke:#e58a8a;stroke-width:3;fill:none;marker-end:url(#bad)}
+  </style>
+</defs>
+<rect width="1200" height="700" rx="24" fill="url(#bg)"/>
+<text x="54" y="58" class="h">LOGFLOW · CENTRALIZED LOGGING PIPELINE</text>
+<text x="56" y="86" class="sub">Structured events · durable queueing · parsing and validation · searchable logs</text>
+
+<rect x="50" y="200" width="220" height="175" rx="18" fill="#203a55" stroke="#42627f" stroke-width="2"/>
+<rect x="74" y="222" width="104" height="24" rx="12" fill="#245b86"/><text x="126" y="239" text-anchor="middle" class="tag">PRODUCER</text>
+<text x="160" y="283" text-anchor="middle" class="ct">Order API</text>
+<text x="160" y="310" text-anchor="middle" class="st">FastAPI · JSON events</text>
+<text x="160" y="337" text-anchor="middle" class="st">Orders and status changes</text>
+<rect x="74" y="420" width="172" height="74" rx="13" fill="#203a55" stroke="#42627f"/>
+<text x="160" y="450" text-anchor="middle" class="ct" style="font-size:16px">PostgreSQL 17</text>
+<text x="160" y="474" text-anchor="middle" class="st">Order state</text>
+<path d="M160 375 V417" class="line"/>
+
+<path d="M270 286 H340" class="line"/>
+<rect x="343" y="175" width="250" height="220" rx="18" fill="url(#rabbit)" stroke="#ffc078" stroke-width="1.5"/>
+<text x="468" y="213" text-anchor="middle" class="tag">MESSAGE BROKER</text>
+<text x="468" y="254" text-anchor="middle" class="h" style="font-size:25px">RabbitMQ 4.4.2</text>
+<rect x="370" y="276" width="196" height="51" rx="10" fill="#7f421e" opacity=".8"/>
+<text x="468" y="307" text-anchor="middle" class="ct" style="font-size:16px">logs.main · 5m TTL</text>
+<text x="468" y="360" text-anchor="middle" class="st">Topic exchange · durable queue</text>
+
+<path d="M593 286 H670" class="line"/>
+<rect x="673" y="195" width="220" height="185" rx="18" fill="url(#vector)" stroke="#b6a7ef" stroke-width="1.5"/>
+<text x="783" y="231" text-anchor="middle" class="tag">PROCESSOR</text>
+<text x="783" y="274" text-anchor="middle" class="h" style="font-size:25px">Vector 0.64.0</text>
+<text x="783" y="308" text-anchor="middle" class="st">AMQP source</text>
+<text x="783" y="334" text-anchor="middle" class="st">VRL parse + validate</text>
+<text x="783" y="359" text-anchor="middle" class="st">Disk-buffered sinks</text>
+
+<path d="M893 250 H970" class="line"/>
+<text x="931" y="230" text-anchor="middle" class="muted">Valid events</text>
+<rect x="973" y="175" width="190" height="150" rx="18" fill="url(#elastic)" stroke="#70d7cf" stroke-width="1.5"/>
+<text x="1068" y="215" text-anchor="middle" class="tag">SEARCH STORAGE</text>
+<text x="1068" y="258" text-anchor="middle" class="h" style="font-size:22px">Elasticsearch</text>
+<text x="1068" y="289" text-anchor="middle" class="st">logflow-logs-*</text>
+<path d="M1068 325 V410" class="line"/>
+<rect x="973" y="414" width="190" height="108" rx="18" fill="#203a55" stroke="#42627f" stroke-width="2"/>
+<text x="1068" y="455" text-anchor="middle" class="ct">Kibana 9.5.8</text>
+<text x="1068" y="484" text-anchor="middle" class="st">Data view · search</text>
+<text x="1068" y="506" text-anchor="middle" class="st">Saved dashboard</text>
+
+<path d="M783 380 V500 H620" class="badline"/>
+<text x="700" y="478" text-anchor="middle" class="muted">Invalid / malformed events</text>
+<rect x="390" y="515" width="230" height="100" rx="16" fill="#4a2834" stroke="#b96c7c" stroke-width="2"/>
+<text x="505" y="550" text-anchor="middle" class="ct">RabbitMQ DLQ</text>
+<text x="505" y="578" text-anchor="middle" class="st">logs.dlq · 1h retention</text>
+<text x="505" y="600" text-anchor="middle" class="muted">Parse / validation failures</text>
+
+<text x="54" y="650" class="sub">Synthetic demo events · local development credentials · not an exactly-once or production-ready deployment blueprint</text>
+<text x="54" y="675" class="muted">Architecture overview · actual delivery guarantees depend on component behavior and deployment configuration</text>
+</svg>
