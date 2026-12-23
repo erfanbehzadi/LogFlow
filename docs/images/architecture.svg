@@ -60,10 +60,12 @@
 
 <path d="M783 380 V500 H620" class="badline"/>
 <text x="700" y="478" text-anchor="middle" class="muted">Invalid / malformed events</text>
+<path d="M468 395 V510" class="badline"/>
+<text x="486" y="454" class="muted">Expired from main queue</text>
 <rect x="390" y="515" width="230" height="100" rx="16" fill="#4a2834" stroke="#b96c7c" stroke-width="2"/>
 <text x="505" y="550" text-anchor="middle" class="ct">RabbitMQ DLQ</text>
 <text x="505" y="578" text-anchor="middle" class="st">logs.dlq · 1h retention</text>
-<text x="505" y="600" text-anchor="middle" class="muted">Parse / validation failures</text>
+<text x="505" y="600" text-anchor="middle" class="muted">Invalid + expired · via logflow.dlx</text>
 
 <text x="54" y="650" class="sub">Synthetic demo events · local development credentials · not an exactly-once or production-ready deployment blueprint</text>
 <text x="54" y="675" class="muted">Architecture overview · actual delivery guarantees depend on component behavior and deployment configuration</text>
