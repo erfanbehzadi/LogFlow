@@ -1,6 +1,12 @@
 # LogFlow
 
 ![CI](https://github.com/erfanbehzadi/LogFlow/actions/workflows/ci.yml/badge.svg?branch=main)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![RabbitMQ](https://img.shields.io/badge/RabbitMQ-4.4.2-FF6600?logo=rabbitmq&logoColor=white)
+![Vector](https://img.shields.io/badge/Vector-0.64.0-6A4C93)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+
+**Quick navigation:** [Architecture](#architecture) · [Run locally](#run-locally) · [Generate events](#generate-application-activity) · [RabbitMQ and TTL](#rabbitmq-queues-and-ttl) · [Vector routing](#vector-routing) · [Tests](#tests)
 
 **Centralized log ingestion, validation, routing, and search with RabbitMQ, Vector, Elasticsearch, and Kibana.**
 
