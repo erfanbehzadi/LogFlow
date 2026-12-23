@@ -108,6 +108,8 @@ RabbitMQ topology is declared by `scripts/init_rabbitmq.py`:
 
 TTL values can be changed in `.env`. RabbitMQ's queue-level message TTL expires messages that have not been consumed in time. DLQ TTL is a retention limit: expired DLQ messages are removed by RabbitMQ; deletion may occur shortly after the TTL boundary.
 
+For inspection, retention, and manual recovery, see the [DLQ operations guide](docs/dlq-operations.md).
+
 ## Vector routing
 
 The Vector configuration is in `vector/vector.yaml`.
